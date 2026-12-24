@@ -2,9 +2,7 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Runs at 00:00 UTC every 3 days (Monday & Thursday)
     - cron: '0 0 */3 * *'
-  # Allows you to trigger it manually from the Actions tab to test
   workflow_dispatch:
 
 jobs:
@@ -13,8 +11,11 @@ jobs:
     steps:
       - name: Ping Supabase Table API
         run: |
+          # Strip any trailing slashes or accidental /rest/v1 path from SUPABASE_URL
+          CLEAN_URL=$(echo "${{ secrets.SUPABASE_URL }}" | sed -E 's|(/rest/v1)?/*$||')
+          
           RESPONSE=$(curl -s -w "\n%{http_code}" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/preclinical?select=*&limit=1" \
+            "${CLEAN_URL}/rest/v1/preclinical?select=*&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
           
           STATUS=$(echo "$RESPONSE" | tail -n1)
@@ -26,4 +27,3 @@ jobs:
           if [ "$STATUS" -ne 200 ]; then
             exit 1
           fi
-
